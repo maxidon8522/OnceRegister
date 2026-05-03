@@ -1,14 +1,46 @@
+import { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
 import clsx from 'clsx';
 
 export function Register() {
-  const { products, cart, addToCart, updateCartQuantity, removeFromCart, clearCart, checkout } = useAppContext();
+  const {
+    products,
+    cart,
+    addItem,
+    updateItemQuantity,
+    removeItem,
+    clearCart,
+    calculateTotal,
+    completeTransaction,
+    formatCurrency,
+  } = useAppContext();
+  const [error, setError] = useState('');
 
-  const cartTotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const cartTotal = calculateTotal();
+  const cartProducts = cart
+    .map((item) => ({
+      ...item,
+      product: products.find((product) => product.id === item.productId),
+    }))
+    .filter((item) => item.product);
+
+  const handleAddItem = (productId: string) => {
+    const result = addItem(productId);
+    setError(result.ok ? '' : result.error ?? '商品を追加できません。');
+  };
+
+  const handleQuantity = (productId: string, quantity: number) => {
+    const result = updateItemQuantity(productId, quantity);
+    setError(result.ok ? '' : result.error ?? '数量を変更できません。');
+  };
+
+  const handleCheckout = () => {
+    const result = completeTransaction(cart);
+    setError(result.ok ? '' : result.error ?? '会計を完了できません。');
+  };
 
   return (
     <div className="flex h-[calc(100vh-80px)] bg-surface">
-      {/* Left: Product Grid */}
       <div className="flex flex-1 flex-col overflow-y-auto border-r-2 border-outline-variant bg-surface-container-lowest p-md">
         <div className="mb-md">
           <h2 className="font-headline-lg text-headline-lg text-on-surface">レジ</h2>
@@ -17,12 +49,12 @@ export function Register() {
           {products.map((product) => {
             const isOutOfStock = product.stock <= 0;
             const isLowStock = product.stock > 0 && product.stock <= 5;
-            
+
             return (
               <button
                 key={product.id}
                 disabled={isOutOfStock}
-                onClick={() => addToCart(product)}
+                onClick={() => handleAddItem(product.id)}
                 className={clsx(
                   'group relative flex h-[140px] flex-col justify-between overflow-hidden rounded p-sm text-left transition-all',
                   isOutOfStock
@@ -61,10 +93,10 @@ export function Register() {
                       isOutOfStock ? 'text-on-surface-variant' : 'text-on-surface'
                     )}
                   >
-                    ¥{product.price.toLocaleString()}
+                    {formatCurrency(product.price)}
                   </span>
                 </div>
-                
+
                 {isOutOfStock && (
                   <div className="absolute inset-0 flex items-center justify-center bg-surface-variant/30">
                     <span className="transform -rotate-12 rounded border-2 border-outline bg-surface px-4 py-2 font-label-bold text-label-bold text-on-surface">
@@ -78,7 +110,6 @@ export function Register() {
         </div>
       </div>
 
-      {/* Right: Cart Area */}
       <div className="flex w-[480px] shrink-0 flex-col bg-surface-container-lowest">
         <div className="border-b border-outline-variant bg-surface-container-low p-md">
           <h2 className="flex items-center gap-2 font-headline-md text-headline-md text-on-surface">
@@ -88,21 +119,22 @@ export function Register() {
         </div>
 
         <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-sm">
-          {cart.map((item) => (
+          {error && <p className="rounded bg-error-container p-sm font-body-md text-body-md text-on-error-container">{error}</p>}
+          {cartProducts.map((item) => (
             <div
-              key={item.product.id}
+              key={item.productId}
               className="flex items-center justify-between rounded border border-outline-variant bg-surface p-sm"
             >
               <div className="flex-1">
-                <h4 className="font-label-bold text-label-bold text-on-surface">{item.product.name}</h4>
+                <h4 className="font-label-bold text-label-bold text-on-surface">{item.product!.name}</h4>
                 <div className="font-body-md text-body-md text-on-surface-variant">
-                  ¥{item.product.price.toLocaleString()}
+                  {formatCurrency(item.product!.price)}
                 </div>
               </div>
               <div className="flex items-center gap-4">
                 <div className="flex items-center rounded border border-outline bg-surface-container-lowest">
                   <button
-                    onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)}
+                    onClick={() => handleQuantity(item.productId, item.quantity - 1)}
                     className="flex h-[40px] w-[40px] items-center justify-center border-r border-outline text-on-surface transition-colors hover:bg-surface-container-high"
                   >
                     <span className="material-symbols-outlined">remove</span>
@@ -111,14 +143,14 @@ export function Register() {
                     {item.quantity}
                   </span>
                   <button
-                    onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)}
+                    onClick={() => handleQuantity(item.productId, item.quantity + 1)}
                     className="flex h-[40px] w-[40px] items-center justify-center border-l border-outline text-on-surface transition-colors hover:bg-surface-container-high"
                   >
                     <span className="material-symbols-outlined">add</span>
                   </button>
                 </div>
                 <button
-                  onClick={() => removeFromCart(item.product.id)}
+                  onClick={() => removeItem(item.productId)}
                   className="flex h-[48px] w-[48px] items-center justify-center rounded border-2 border-outline text-on-surface-variant transition-colors hover:border-error hover:text-error"
                 >
                   <span className="material-symbols-outlined">delete</span>
@@ -137,19 +169,22 @@ export function Register() {
           <div className="flex items-end justify-between">
             <span className="font-headline-md text-headline-md text-on-surface">合計</span>
             <span className="font-display-price text-display-price text-on-surface">
-              ¥{cartTotal.toLocaleString()}
+              {formatCurrency(cartTotal)}
             </span>
           </div>
           <div className="grid grid-cols-[1fr_2fr] gap-4">
             <button
-              onClick={clearCart}
+              onClick={() => {
+                clearCart();
+                setError('');
+              }}
               disabled={cart.length === 0}
               className="flex h-[64px] items-center justify-center rounded border-2 border-outline font-label-bold text-label-bold uppercase text-on-surface transition-colors hover:bg-surface-variant disabled:opacity-50"
             >
               カートを空にする
             </button>
             <button
-              onClick={checkout}
+              onClick={handleCheckout}
               disabled={cart.length === 0}
               className="flex h-[64px] items-center justify-center rounded bg-secondary font-headline-md text-headline-md text-on-secondary shadow-[0_2px_0_0_rgba(0,0,0,0.1)] transition-opacity hover:opacity-90 disabled:opacity-50"
             >

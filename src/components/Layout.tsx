@@ -1,20 +1,23 @@
 import { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import clsx from 'clsx';
+import { useAppContext } from '../context/AppContext';
 
 interface LayoutProps {
   children: ReactNode;
 }
 
 const navItems = [
-  { name: 'Initial Settings', path: '/settings', icon: 'settings' },
-  { name: 'Product Management', path: '/products', icon: 'inventory_2' },
-  { name: 'Register', path: '/', icon: 'point_of_sale' },
-  { name: 'Sales History', path: '/history', icon: 'history' },
-  { name: 'Product Analysis', path: '/analysis', icon: 'analytics' },
+  { name: '初期設定', path: '/settings', icon: 'settings' },
+  { name: '商品管理', path: '/products', icon: 'inventory_2' },
+  { name: 'レジ', path: '/', icon: 'point_of_sale' },
+  { name: '売上履歴', path: '/history', icon: 'history' },
+  { name: '商品別分析', path: '/analysis', icon: 'analytics' },
 ];
 
 export function Layout({ children }: LayoutProps) {
+  const { config } = useAppContext();
+
   return (
     <div className="flex min-h-screen bg-background text-on-background">
       {/* Sidebar */}
@@ -55,9 +58,9 @@ export function Layout({ children }: LayoutProps) {
       {/* Top App Bar */}
       <header className="fixed left-[280px] top-0 z-30 flex h-[80px] w-[calc(100%-280px)] items-center justify-between border-b-2 border-slate-200 bg-white px-8">
         <div className="flex items-center gap-4">
-          <h2 className="text-xl font-black text-slate-900 font-['Work_Sans']">山田屋台</h2>
+          <h2 className="text-xl font-black text-slate-900 font-['Work_Sans']">{config.storeName || '-'}</h2>
           <span className="text-slate-300">|</span>
-          <span className="font-['Work_Sans'] text-lg font-semibold text-emerald-700">春の地域マルシェ</span>
+          <span className="font-['Work_Sans'] text-lg font-semibold text-emerald-700">{config.eventName || '-'}</span>
         </div>
         <div className="flex items-center gap-6">
           <button className="flex items-center justify-center rounded p-2 text-slate-500 transition-colors hover:bg-slate-50">

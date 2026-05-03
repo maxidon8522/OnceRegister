@@ -1,9 +1,17 @@
 import { useState } from 'react';
+import { Currency, useAppContext } from '../context/AppContext';
 
 export function InitialSettings() {
-  const [shopName, setShopName] = useState('山田屋台');
-  const [eventName, setEventName] = useState('春の地域マルシェ');
-  const [currency, setCurrency] = useState('jpy');
+  const { config, setConfig } = useAppContext();
+  const [shopName, setShopName] = useState(config.storeName);
+  const [eventName, setEventName] = useState(config.eventName);
+  const [currency, setCurrency] = useState<Currency>(config.currency);
+  const [message, setMessage] = useState('');
+
+  const saveConfig = () => {
+    setConfig({ storeName: shopName, eventName, currency });
+    setMessage('設定を保存しました。');
+  };
 
   return (
     <div className="mx-auto w-full max-w-container_max_width p-md">
@@ -51,12 +59,12 @@ export function InitialSettings() {
                 <select
                   id="currency"
                   value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
+                  onChange={(e) => setCurrency(e.target.value as Currency)}
                   className="h-14 w-full cursor-pointer appearance-none rounded border border-[#CBD5E1] bg-surface-container-lowest px-sm font-body-lg text-body-lg text-on-background transition-all focus:border-2 focus:border-primary-container focus:outline-none"
                 >
-                  <option value="jpy">円</option>
-                  <option value="rmb">元</option>
-                  <option value="usd">ドル</option>
+                  <option value="円">円</option>
+                  <option value="元">元</option>
+                  <option value="ドル">ドル</option>
                 </select>
                 <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-on-surface-variant">
                   <span className="material-symbols-outlined">expand_more</span>
@@ -67,10 +75,12 @@ export function InitialSettings() {
             <div className="pt-sm">
               <button
                 type="button"
+                onClick={saveConfig}
                 className="h-[56px] w-full rounded bg-secondary font-headline-md text-headline-md text-on-secondary shadow-[0_2px_0_rgba(0,0,0,0.1)] transition-colors hover:bg-secondary-container hover:text-on-secondary-container active:translate-y-[2px] active:shadow-none"
               >
                 設定を保存
               </button>
+              {message && <p className="font-body-md text-body-md text-on-secondary-container">{message}</p>}
             </div>
           </form>
         </div>
@@ -97,7 +107,7 @@ export function InitialSettings() {
             <div className="mt-lg flex items-end justify-between border-t border-on-primary-fixed-variant pt-md">
               <span className="font-label-bold text-label-bold uppercase text-outline-variant">Base Currency</span>
               <span className="font-display-price text-display-price text-secondary-fixed">
-                {currency === 'jpy' ? '円' : currency === 'usd' ? '$' : '元'}
+                {currency === 'ドル' ? '$' : currency}
               </span>
             </div>
           </div>

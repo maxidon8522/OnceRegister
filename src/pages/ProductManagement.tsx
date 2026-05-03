@@ -1,12 +1,46 @@
 import { useState } from 'react';
-import { useAppContext } from '../context/AppContext';
+import { Product, useAppContext } from '../context/AppContext';
 import clsx from 'clsx';
 
+const parseInteger = (value: string) => (/^\d+$/.test(value) ? Number(value) : NaN);
+
 export function ProductManagement() {
-  const { products } = useAppContext();
+  const { products, createProduct, updateProduct, deleteProduct, formatCurrency } = useAppContext();
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
+  const [error, setError] = useState('');
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
+  const resetForm = () => {
+    setName('');
+    setPrice('');
+    setStock('');
+    setEditingProduct(null);
+    setError('');
+  };
+
+  const submitProduct = () => {
+    const parsedPrice = parseInteger(price);
+    const parsedStock = parseInteger(stock);
+    const result = editingProduct
+      ? updateProduct(editingProduct.id, name, parsedPrice, parsedStock)
+      : createProduct(name, parsedPrice, parsedStock);
+
+    if (!result.ok) {
+      setError(result.error ?? '入力内容を確認してください。');
+      return;
+    }
+    resetForm();
+  };
+
+  const startEdit = (product: Product) => {
+    setEditingProduct(product);
+    setName(product.name);
+    setPrice(String(product.price));
+    setStock(String(product.stock));
+    setError('');
+  };
 
   return (
     <div className="min-h-[calc(100vh-80px)] bg-surface-container-low p-lg">
@@ -29,10 +63,11 @@ export function ProductManagement() {
       </div>
 
       <div className="mx-auto grid max-w-container_max_width grid-cols-12 gap-lg">
-        {/* Add Form */}
         <div className="col-span-12 lg:col-span-4">
           <div className="sticky top-[100px] rounded border border-outline-variant bg-surface-container-lowest p-md">
-            <h3 className="mb-md font-headline-md text-headline-md text-on-surface">商品追加</h3>
+            <h3 className="mb-md font-headline-md text-headline-md text-on-surface">
+              {editingProduct ? '商品編集' : '商品追加'}
+            </h3>
             <form className="flex flex-col gap-md">
               <div className="flex flex-col gap-xs">
                 <label className="font-label-bold text-label-bold text-on-surface">Name</label>
@@ -45,9 +80,11 @@ export function ProductManagement() {
                 />
               </div>
               <div className="flex flex-col gap-xs">
-                <label className="font-label-bold text-label-bold text-on-surface">Price (¥)</label>
+                <label className="font-label-bold text-label-bold text-on-surface">Price</label>
                 <input
                   type="number"
+                  min="0"
+                  step="1"
                   placeholder="0"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
@@ -58,24 +95,36 @@ export function ProductManagement() {
                 <label className="font-label-bold text-label-bold text-on-surface">Initial Stock</label>
                 <input
                   type="number"
+                  min="0"
+                  step="1"
                   placeholder="0"
                   value={stock}
                   onChange={(e) => setStock(e.target.value)}
                   className="w-full border border-outline-variant bg-surface-bright p-sm font-body-md text-body-md text-on-surface transition-all focus:border-2 focus:border-primary focus:shadow-[2px_2px_0px_rgba(0,0,0,0.1)] focus:outline-none"
                 />
               </div>
+              {error && <p className="rounded bg-error-container p-sm font-body-md text-body-md text-on-error-container">{error}</p>}
               <button
                 type="button"
+                onClick={submitProduct}
                 className="mt-sm flex h-[56px] w-full items-center justify-center gap-2 rounded bg-secondary font-label-bold text-label-bold uppercase tracking-wider text-on-secondary shadow-[2px_2px_0px_rgba(0,0,0,0.1)] transition-colors hover:bg-on-secondary-container active:translate-y-[2px] active:shadow-none"
               >
-                <span className="material-symbols-outlined">add</span>
-                Add Product
+                <span className="material-symbols-outlined">{editingProduct ? 'save' : 'add'}</span>
+                {editingProduct ? 'Save Product' : 'Add Product'}
               </button>
+              {editingProduct && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="h-[48px] rounded border-2 border-outline font-label-bold text-label-bold text-on-surface transition-colors hover:bg-surface-container"
+                >
+                  Cancel
+                </button>
+              )}
             </form>
           </div>
         </div>
 
-        {/* Product Table */}
         <div className="col-span-12 lg:col-span-8">
           <div className="overflow-hidden rounded border border-outline-variant bg-surface-container-lowest">
             <table className="w-full border-collapse text-left">
@@ -110,7 +159,7 @@ export function ProductManagement() {
                       )}
                     >
                       <td className="p-md font-bold">{product.name}</td>
-                      <td className="p-md">¥{product.price.toLocaleString()}</td>
+                      <td className="p-md">{formatCurrency(product.price)}</td>
                       <td className="p-md">
                         <span
                           className={clsx(
@@ -128,10 +177,16 @@ export function ProductManagement() {
                       </td>
                       <td className="p-md text-right">
                         <div className="flex items-center justify-end gap-sm">
-                          <button className="rounded border-2 border-outline-variant p-2 text-on-surface transition-colors hover:bg-surface-container">
+                          <button
+                            onClick={() => startEdit(product)}
+                            className="rounded border-2 border-outline-variant p-2 text-on-surface transition-colors hover:bg-surface-container"
+                          >
                             <span className="material-symbols-outlined">edit</span>
                           </button>
-                          <button className="rounded border-2 border-outline-variant p-2 text-error transition-colors hover:border-error hover:bg-error-container">
+                          <button
+                            onClick={() => deleteProduct(product.id)}
+                            className="rounded border-2 border-outline-variant p-2 text-error transition-colors hover:border-error hover:bg-error-container"
+                          >
                             <span className="material-symbols-outlined">delete</span>
                           </button>
                         </div>
